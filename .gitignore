@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+Thumbs.db
+
+# local build artifacts / dev backups
+client.js.bak-*
+standalone/pet-client.js
+standalone/dist/

@@ -1,0 +1,60 @@
+{
+  "name": "@local/dsh-cat-pet",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Floating green-cat desktop pet with its own Settings → General switch.",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./assets/icon.png"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "assets/*.png",
+    "voice/*.wav",
+    "voice_en_cnref/*.wav",
+    "voice_ja_cnref/*.wav",
+    "README.md",
+    "vendor/schemastery.mjs",
+    "vendor/cosmokit.mjs",
+    "vendor/schemastery.LICENSE",
+    "vendor/cosmokit.LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  },
+  "author": "rainbowflows2-sys",
+  "homepage": "https://github.com/rainbowflows2-sys/dsh-cat-pet#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rainbowflows2-sys/dsh-cat-pet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rainbowflows2-sys/dsh-cat-pet/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "desktop-pet",
+    "cat",
+    "mini-game"
+  ]
+}
