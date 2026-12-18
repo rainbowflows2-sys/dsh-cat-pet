@@ -10,6 +10,38 @@
   /** Replaced in overlay mode (section 4): recompute interactive/touch state right away. */
   let reportNow = () => {}
 
+  // System-bar insets from the overlay service (CSS px) -> CSS variables used by the dialog padding.
+  window.__androidInsets = function (t, r, b, l) {
+    const s = document.documentElement.style
+    s.setProperty('--gc-inset-top', (Number(t) || 0) + 'px')
+    s.setProperty('--gc-inset-right', (Number(r) || 0) + 'px')
+    s.setProperty('--gc-inset-bottom', (Number(b) || 0) + 'px')
+    s.setProperty('--gc-inset-left', (Number(l) || 0) + 'px')
+  }
+
+  // Called by the overlay service when the hardware Back key is pressed or the window loses focus.
+  window.__androidBack = function () {
+    try {
+      const d = document.querySelector('dialog.dsh-cat-game')
+      if (d && d.open) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        window.setTimeout(reportNow, 40)
+        return true
+      }
+      const img = document.querySelector('img[alt="绿猫"]')
+      const wrap = img && img.parentElement
+      if (wrap && wrap.children[2]) {
+        const menu = wrap.children[2]
+        if (getComputedStyle(menu).display !== 'none' && (menu.innerText || '').trim()) {
+          document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }))
+          window.setTimeout(reportNow, 40)
+          return true
+        }
+      }
+    } catch (err) { /* ignore */ }
+    return false
+  }
+
   // ---- 0) Real-touch dragging: the pet must not be treated as a scroll gesture ----
   const applyTouchAction = () => {
     const img = document.querySelector('img[alt="绿猫"]')
@@ -130,6 +162,8 @@
     const canvas = dlg.querySelector('canvas')
     const visible = !!(dlg.open && canvas && canvas.getBoundingClientRect().width > 0)
     pad.style.display = visible ? 'grid' : 'none'
+    const isOverlayNow = /[?&]overlay=1/.test(location.search || '')
+    dlg.classList.toggle('gc-rot', isOverlayNow && visible)
     const ab = window.androidBridge
     if (ab && typeof ab.setGameScreen === 'function') {
       if (visible !== lastGameScreen) {
@@ -178,6 +212,7 @@
   const overlayPage = /[?&]overlay=1/.test(location.search || '')
   if (overlayPage) {
     // floating mode: the WebView window must be fully transparent
+    document.documentElement.classList.add('gc-overlay')
     document.documentElement.style.background = 'transparent'
     document.documentElement.style.backgroundColor = 'transparent'
     document.body.style.background = 'transparent'
@@ -313,12 +348,17 @@
     if (!c || c.tagName !== 'CANVAS' || !c.closest || !c.closest('dialog.dsh-cat-game')) return
     const r = c.getBoundingClientRect()
     if (r.width <= 0) return
-    const x = e.clientX - r.left
-    const y = e.clientY - r.top
+    const w = c.clientWidth || r.width
+    const h = c.clientHeight || r.height
+    // Overlay landscape rotates the dialog 90° clockwise: map screen -> canvas local coordinates by hand.
+    const dlgEl = c.closest ? c.closest('dialog.dsh-cat-game') : null
+    const rotated = !!(dlgEl && dlgEl.classList.contains('gc-rot'))
+    const x = rotated ? (e.clientY - r.top) : (e.clientX - r.left)
+    const y = rotated ? (r.right - e.clientX) : (e.clientY - r.top)
     const keys = []
     if (trainingSport === 'run') keys.push('ArrowUp')
-    else if (trainingSport === 'climb') keys.push(x < r.width / 2 ? 'ArrowLeft' : 'ArrowRight')
-    else keys.push(y < r.height / 2 ? 'ArrowUp' : 'ArrowDown')
+    else if (trainingSport === 'climb') keys.push(x < w / 2 ? 'ArrowLeft' : 'ArrowRight')
+    else keys.push(y < h / 2 ? 'ArrowUp' : 'ArrowDown')
     for (const k of keys) sendKey('keydown', k)
     heldArrows = keys
   }, true)

@@ -9,7 +9,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.util.DisplayMetrics;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -17,9 +20,13 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewTreeObserver;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.WindowMetrics;
 import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
@@ -63,6 +70,7 @@ public class OverlayService extends Service {
 
     private int rectX = 0, rectY = 0, rectW = 1, rectH = 1;
     private int pendingX = -1, pendingY = -1, pendingW = 0, pendingH = 0;
+    private int screenW = 0, screenH = 0;
 
     @Override
     public IBinder onBind(Intent intent) {
@@ -164,7 +172,7 @@ public class OverlayService extends Service {
 
     private void createOverlay() {
         Context themed = new ContextThemeWrapper(this, android.R.style.Theme_DeviceDefault_NoActionBar);
-        webView = new WebView(themed);
+        webView = new PetWebView(themed);
         webView.setBackgroundColor(Color.TRANSPARENT);
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
@@ -189,9 +197,20 @@ public class OverlayService extends Service {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true;
             }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                main.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        sendInsets();
+                    }
+                }, 300);
+            }
         });
         webView.addJavascriptInterface(new Bridge(), "androidBridge");
 
+        computeScreenSize();
         webLp = new WindowManager.LayoutParams();
         webLp.type = overlayType();
         webLp.format = PixelFormat.TRANSLUCENT;
@@ -199,13 +218,30 @@ public class OverlayService extends Service {
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                 | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
-        webLp.width = WindowManager.LayoutParams.MATCH_PARENT;
-        webLp.height = WindowManager.LayoutParams.MATCH_PARENT;
+        webLp.width = screenW > 0 ? screenW : WindowManager.LayoutParams.MATCH_PARENT;
+        webLp.height = screenH > 0 ? screenH : WindowManager.LayoutParams.MATCH_PARENT;
         webLp.gravity = Gravity.TOP | Gravity.START;
+        webLp.x = 0;
+        webLp.y = 0;
         if (Build.VERSION.SDK_INT >= 28) {
             webLp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
+        if (Build.VERSION.SDK_INT >= 30) {
+            // cover the whole screen: do not let the system shrink the window for status bar / nav bar
+            webLp.setFitInsetsTypes(0);
+            webLp.setFitInsetsSides(0);
+        }
         wm.addView(webView, webLp);
+
+        webView.getViewTreeObserver().addOnWindowFocusChangeListener(new ViewTreeObserver.OnWindowFocusChangeListener() {
+            @Override
+            public void onWindowFocusChanged(boolean hasFocus) {
+                // Pressing Home (or switching to another app) takes focus away: leave the menu / game.
+                if (!hasFocus && interactive) {
+                    handleBackKey();
+                }
+            }
+        });
 
         touchPad = new View(this) {
             @Override
@@ -228,6 +264,88 @@ public class OverlayService extends Service {
         padLp.y = 0;
 
         webView.loadUrl("file:///android_asset/www/index.html?overlay=1");
+    }
+
+    private void computeScreenSize() {
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowMetrics metrics = wm.getMaximumWindowMetrics();
+                Rect bounds = metrics.getBounds();
+                screenW = bounds.width();
+                screenH = bounds.height();
+            } else {
+                DisplayMetrics dm = new DisplayMetrics();
+                wm.getDefaultDisplay().getRealMetrics(dm);
+                screenW = dm.widthPixels;
+                screenH = dm.heightPixels;
+            }
+        } catch (Exception e) {
+            screenW = 0;
+            screenH = 0;
+        }
+    }
+
+    /** Send the system-bar insets (in CSS px) to the page so text never hides behind the status bar. */
+    private void sendInsets() {
+        if (webView == null) {
+            return;
+        }
+        int top = 0, right = 0, bottom = 0, left = 0;
+        try {
+            WindowInsets wi = webView.getRootWindowInsets();
+            if (wi != null) {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    Insets in = wi.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    top = in.top;
+                    right = in.right;
+                    bottom = in.bottom;
+                    left = in.left;
+                } else {
+                    top = wi.getSystemWindowInsetTop();
+                    right = wi.getSystemWindowInsetRight();
+                    bottom = wi.getSystemWindowInsetBottom();
+                    left = wi.getSystemWindowInsetLeft();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        if (top == 0 && bottom == 0) {
+            top = dimen("status_bar_height");
+            bottom = dimen("navigation_bar_height");
+        }
+        float d = density > 0 ? density : 1f;
+        String js = "window.__androidInsets&&window.__androidInsets(" + (top / d) + "," + (right / d) + "," + (bottom / d) + "," + (left / d) + ")";
+        webView.evaluateJavascript(js, null);
+    }
+
+    private int dimen(String name) {
+        int id = getResources().getIdentifier(name, "dimen", "android");
+        return id > 0 ? getResources().getDimensionPixelSize(id) : 0;
+    }
+
+    private void handleBackKey() {
+        if (webView == null) {
+            return;
+        }
+        webView.evaluateJavascript("window.__androidBack&&window.__androidBack()", null);
+    }
+
+    /** WebView that eats the hardware Back key while the game dialog / menu is up. */
+    private class PetWebView extends WebView {
+        PetWebView(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean dispatchKeyEvent(KeyEvent event) {
+            if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                if (event.getAction() == KeyEvent.ACTION_UP) {
+                    handleBackKey();
+                }
+                return true;
+            }
+            return super.dispatchKeyEvent(event);
+        }
     }
 
     // ------------------------------------------------------------------ touch forwarding (pet mode)
@@ -339,14 +457,15 @@ public class OverlayService extends Service {
         }
         interactive = full;
         if (full) {
-            webLp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            webLp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             try {
                 wm.updateViewLayout(webView, webLp);
             } catch (Exception ignored) {
             }
+            try { webView.requestFocus(); } catch (Exception ignored) { }
             detachPad();
         } else {
-            webLp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            webLp.flags |= (WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
             try {
                 wm.updateViewLayout(webView, webLp);
             } catch (Exception ignored) {

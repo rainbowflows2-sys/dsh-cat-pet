@@ -61,6 +61,57 @@
     }
     #gc-dpad { right: 10px !important; bottom: 10px !important; transform: scale(0.78); transform-origin: 100% 100%; }
   }
+
+  /* --- overlay mode: keep the dialog text clear of the system bars --- */
+  html.gc-overlay dialog.dsh-cat-game > div:first-child {
+    padding-top: calc(10px + var(--gc-inset-top, 0px)) !important;
+    padding-bottom: calc(14px + var(--gc-inset-bottom, 0px)) !important;
+  }
+  html.gc-overlay dialog.dsh-cat-game.gc-rot > div:first-child {
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    padding-left: calc(8px + var(--gc-inset-top, 0px)) !important;
+    padding-right: calc(8px + var(--gc-inset-bottom, 0px)) !important;
+  }
+
+  /* --- overlay mode landscape: rotate the game dialog 90 degrees inside the portrait window --- */
+  dialog.dsh-cat-game.gc-rot {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100vh !important;
+    height: 100vw !important;
+    max-width: none !important;
+    max-height: none !important;
+    transform: rotate(90deg) translateY(-100%);
+    transform-origin: 0 0;
+    overflow: hidden !important;
+  }
+  dialog.dsh-cat-game.gc-rot > div:first-child {
+    width: 100vh !important;
+    height: 100vw !important;
+    max-height: 100vw !important;
+    border-radius: 0 !important;
+    padding: 6px 12px !important;
+    box-sizing: border-box !important;
+    overflow: auto !important;
+  }
+  dialog.dsh-cat-game.gc-rot > div:first-child > div:first-child { flex-wrap: wrap !important; row-gap: 4px !important; }
+  dialog.dsh-cat-game.gc-rot > div:first-child > div:first-child > div:first-child { white-space: nowrap; flex: 0 0 auto !important; }
+  dialog.dsh-cat-game.gc-rot button { white-space: nowrap; }
+  dialog.dsh-cat-game.gc-rot > div:first-child > div:nth-child(3) { flex-wrap: wrap !important; }
+  dialog.dsh-cat-game.gc-rot button[data-tab] { padding: 3px 8px !important; gap: 4px !important; font-size: 12px !important; }
+  dialog.dsh-cat-game.gc-rot button[data-tab] img { height: 22px !important; width: auto !important; }
+  dialog.dsh-cat-game.gc-rot canvas {
+    width: auto !important;
+    max-width: 100% !important;
+    height: calc(100vw - 128px) !important;
+    max-height: none !important;
+    margin: 0 auto !important;
+  }
+  dialog.dsh-cat-game.gc-rot #gc-dpad { right: 8px !important; bottom: 8px !important; transform: scale(0.78); transform-origin: 100% 100%; }
   </style>
 </head>
 <body>
