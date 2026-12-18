@@ -1,35 +1,65 @@
 # 绿猫桌宠 · 安卓版（APK）
 
 同一份 `client.js` + 小游戏，用 Android WebView 套了一层原生外壳，装到手机就能用（不需要 DSH）。
+**v1.1.0 起支持「悬浮窗模式」**：桌宠可以真正浮在别的 App / 桌面之上。
 
-- 安装包：`GreenCatPet-android-1.0.0.apk`（仓库 Releases 附件）
-- 包名：`com.rainbowflows2.greencatpet`；版本 1.0.0
-- 最低 Android 7.0（minSdk 24），targetSdk 34；竖屏、全屏沉浸式
+- 安装包：`GreenCatPet-android-1.1.0.apk`（仓库 Releases 附件）
+- 包名：`com.rainbowflows2.greencatpet`；versionCode 2 / versionName 1.1.0
+- 最低 Android 7.0（minSdk 24），targetSdk 34；竖屏全屏
 - 体积约 4 MB（`client.js` 内联素材为主）
 - 开源代码 MIT；素材不随 MIT 授权（同仓库根目录的说明）
 
-## 怎么用
+## 两种模式
 
-1. 下载 APK 传到手机 → 点开安装（允许「安装未知来源应用」）。
-2. 打开「绿猫桌宠」：深绿背景上出现绿猫，默认在右下角。
-3. **点一下** 桌宠 → 跳一下 + 台词；**拖动** 移动；**长按** 约 0.55 秒 → 弹出和桌面版一样的右键菜单
-   （静音 / 音乐 / 归位 / 恢复默认大小 / 关闭 / 换个心情 / 小游戏 / 玩法 / 语言 / 关于）。
-4. 小游戏里同样有 喂食 / 直播 / PK / 商店；直播页的 4 个项目：
-   - 点画面开始（原来的「按空格键开始」在手机上是「轻点画面开始」）
-   - 右下角出现 **方向键 D-pad**：跑步 ↑；游泳 ↑↓；飞行 ↑↓；攀爬 ←→
-5. 手机返回键：小游戏打开时先关闭小游戏，再按一次才退出应用。
-6. 存档在 WebView 的 localStorage（App 数据里），与 DSH 版 / 独立 .exe 版互不相通；卸载即清空。
+### 1) App 页（打开图标就是）
+全屏深绿页面 + 桌宠。点一下 → 跳一下 + 台词；拖动 → 移动；**长按约 0.55 秒 → 右键菜单**；
+小游戏（喂食 / 直播 / PK / 商店）都在；直播小游戏右下角有方向键 D-pad，点画面开始。
+
+### 2) 悬浮窗模式（v1.1.0 新增）—— 真·浮在其他 App 上面
+App 页左上角有一个 **「悬浮窗模式」** 小按钮，点它：
+
+1. 首次会跳到系统设置页 → 打开 **允许显示在其他应用上层**（悬浮窗权限），返回；
+2. Android 13+ 会再问一次 **通知权限**（让“关闭悬浮窗”的通知能显示；拒绝也能用）；
+3. App 页会自己关掉，绿猫就浮在桌面 / 其它 App 上方了。
+
+悬浮时的操作：
+
+| 操作 | 效果 |
+|---|---|
+| 点一下绿猫 | 跳一下 + 台词 + 语音（同 App 页） |
+| 按住拖动 | 把绿猫拖到任意位置（松手回到底部） |
+| 长按约 0.55 秒 | 弹出右键菜单（静音 / 音乐 / 归位 / 恢复默认大小 / 关闭 / 换个心情 / 小游戏 / 玩法 / 语言 / 关于） |
+| 菜单 / 小游戏 / 剧情 / 契约动画 | 打开时自动变成可触控（全屏可点）；关掉后恢复「只在绿猫身上接收触摸」，其它地方照常点下面的 App |
+| 通知栏「绿猫桌宠」 | 点通知 → 打开 App 页（会停止悬浮窗）；「关闭悬浮窗」按钮 → 直接关掉 |
+
+实现方式：一个全屏透明 WebView 悬浮窗（默认 `FLAG_NOT_TOUCHABLE` 穿透），外加一个贴在绿猫身上的小触摸窗；
+拍一下 / 拖动 / 长按都由小触摸窗转成 pointer 事件派发进页面。页面报告“菜单或弹窗打开了”时，
+把 WebView 窗口切成可触控并移除小触摸窗；关掉后再切回穿透。只有绿猫（和打开的菜单）会拦截触摸，其余屏幕照常操作。
+
+> 提示：开回 App 页会退出悬浮窗模式（避免同时出现两只猫）；再从「悬浮窗模式」按钮进入即可。
+> 旋转屏幕 / 折叠屏切换未专门适配（竖屏为主）。
+
+## 权限
+
+| 权限 | 用途 |
+|---|---|
+| `SYSTEM_ALERT_WINDOW` | 悬浮窗（显示在其他应用上层）——系统设置里手动开关 |
+| `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_SPECIAL_USE` | 悬浮窗运行时保持在前台服务里，不被系统杀 |
+| `POST_NOTIFICATIONS` | 显示「绿猫桌宠」前台服务通知（Android 13+ 运行时授权） |
+
+除此之外不联网、不读文件、不申请其它权限。
 
 ## 与桌面版的差别
 
-- 不是悬浮窗（不会浮在别的 App 上面）：点开 App 后是一个全屏页面，背景是深绿渐变；
-- 桌面版的「透明 / 置顶 / 点击穿透」在手机上不适用；
-- 长按桌宠替代桌面右键；小游戏里的方向键由屏幕上的 D-pad 替代键盘；
-- 其余玩法、数值、素材、三语配音、BGM、存档结构（`localStorage` 键）与 DSH 版一致。
+- 手机上的悬浮窗只覆盖绿猫一小块区域，**其余屏幕照常可用**；桌面版的「透明整窗 + 点击穿透」机制类似但实现不同；
+- 长按桌宠替代桌面右键；直播小游戏的方向键由屏幕上的 D-pad 替代键盘；
+- 玩法、数值、素材、三语配音、BGM、存档结构（`localStorage` 键）与 DSH 版一致（手机内 App 页与悬浮窗共享同一份存档）；
+- 悬浮窗与 App 内页面共用同一个 WebView 数据目录（同一份 `localStorage`）。
 
 ## 自己构建
 
-不需要 Gradle。`build.py` 直接走 `aapt2 → javac → d8 → zipalign → apksigner`：
+不需要 Gradle。`build.py` 直接走 `aapt2 → javac → d8 → zipalign → apksigner`，
+输出名按 `AndroidManifest.xml` 的 `versionName` 自动生成：
 
 ```powershell
 # 需要：Android SDK（platforms;android-34 + build-tools;34.0.0），JDK 17 在 PATH
@@ -37,22 +67,23 @@ $env:ANDROID_HOME = "C:\path\to\android-sdk"
 python android\build.py
 ```
 
-- 产物：`android/build/GreenCatPet-android-1.0.0.apk`
+- 产物：`android/build/GreenCatPet-android-1.1.0.apk`
 - 脚本会把 `../client.js`、`../standalone/shim.js`、`../standalone/boot.js` 和本目录 `www/` 下的
   `index.html` / `mobile.js` 复制进 `app/src/main/assets/www/` 再打包；
 - 签名用 `keystore/greencat.keystore`（store/key 密码 `greencat`，自签名开发密钥）。
-  同一台手机升级安装时需要同一个签名；换签名须先卸载旧版。
-- 若 `d8.bat` 报 `NullPointerException ... String.length()`：用 JDK 25 跑 d8 会这样，换 JDK 17 即可。
+  同一台手机升级安装需要同一个签名；换签名须先卸载旧版。
+- 若 `d8.bat` 报 `NullPointerException ... String.length()`：JDK 25 跑 d8 会这样，换 JDK 17 即可。
 
 ## 源码结构
 
 ```
 android/
-├─ app/src/main/AndroidManifest.xml          清单（包名 / 名称 / 版本 / 竖屏）
-├─ app/src/main/java/.../MainActivity.java   WebView 外壳、沉浸式全屏、返回键处理
-├─ app/src/main/res/                         应用图标 + 应用名
+├─ app/src/main/AndroidManifest.xml          清单：包名 / 权限 / 悬浮窗 Service / 竖屏
+├─ app/src/main/java/.../MainActivity.java   App 页 WebView、悬浮窗权限流程、「悬浮窗模式」桥接
+├─ app/src/main/java/.../OverlayService.java 悬浮窗前台服务：透明 WebView + 小触摸窗 + 触控切换
+├─ app/src/main/res/                         应用图标 / 通知小图标 / 应用名
 ├─ www/index.html                            页面（深绿背景 + 引入脚本）
-├─ www/mobile.js                             手机适配：长按菜单、D-pad、文案替换
+├─ www/mobile.js                             手机适配：长按菜单、D-pad、文案替换、悬浮状态上报
 ├─ keystore/greencat.keystore                签名密钥（自签名）
 ├─ build.py                                  构建脚本
 └─ build/                                    构建产物（已 gitignore）

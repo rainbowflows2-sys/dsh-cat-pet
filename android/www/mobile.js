@@ -102,4 +102,98 @@
     if (arguments.length >= 4) return origFillText.call(this, text, x, y, maxWidth)
     return origFillText.call(this, text, x, y)
   }
+
+  // ---- 4) Android overlay bridge: report interactive state + pet rect ----
+  const bridge = window.androidBridge
+  const overlayPage = /[?&]overlay=1/.test(location.search || '')
+  if (overlayPage) {
+    // floating mode: the WebView window must be fully transparent
+    document.documentElement.style.background = 'transparent'
+    document.documentElement.style.backgroundColor = 'transparent'
+    document.body.style.background = 'transparent'
+    document.body.style.backgroundColor = 'transparent'
+  }
+
+  // Synthetic pointer events coming from the overlay touch-pad window.
+  window.__androidPointer = function (type, x, y) {
+    const names = { down: 'pointerdown', move: 'pointermove', up: 'pointerup' }
+    const evName = names[type]
+    if (!evName) return
+    const el = document.elementFromPoint(x, y) || document.body
+    el.dispatchEvent(new PointerEvent(evName, {
+      bubbles: true, cancelable: true,
+      clientX: x, clientY: y,
+      pointerId: 101, pointerType: 'touch', isPrimary: true,
+      button: 0, buttons: type === 'up' ? 0 : 1,
+    }))
+  }
+
+  if (bridge && overlayPage) {
+    const petImg = () => document.querySelector('img[alt="绿猫"]')
+    const isFullInteraction = () => {
+      const dlg = document.querySelector('dialog.dsh-cat-game')
+      if (dlg && dlg.open) return true
+      if (document.querySelector('.dsh-contract-shade, .dsh-restart-shade')) return true
+      const img = petImg()
+      const wrap = img && img.parentElement
+      if (wrap && wrap.children[2]) {
+        const menu = wrap.children[2]
+        if (getComputedStyle(menu).display !== 'none' && (menu.innerText || '').trim()) return true
+      }
+      return false
+    }
+    let lastFull = null
+    let lastRect = ''
+    window.setInterval(() => {
+      try {
+        const full = isFullInteraction()
+        if (full !== lastFull && typeof bridge.setInteractive === 'function') {
+          lastFull = full
+          bridge.setInteractive(full ? '1' : '0')
+        }
+        const img = petImg()
+        if (img && typeof bridge.setPetRect === 'function') {
+          const r = img.getBoundingClientRect()
+          const key = Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(r.width) + ',' + Math.round(r.height)
+          if (key !== lastRect) {
+            lastRect = key
+            bridge.setPetRect(Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height))
+          }
+        }
+      } catch (err) { /* bridge unavailable */ }
+    }, 250)
+  }
+
+  // ---- 5) "悬浮窗模式" chip (in-app page only) ----
+  if (bridge && !overlayPage && bridge.startOverlay) {
+    const chip = document.createElement('button')
+    chip.id = 'gc-overlay-chip'
+    chip.type = 'button'
+    chip.style.cssText = [
+      'position:fixed', 'left:12px', 'top:12px', 'z-index:2147483647',
+      'padding:8px 12px', 'border-radius:999px',
+      'border:1px solid rgba(200,255,216,.55)', 'background:rgba(15,59,46,.86)',
+      'color:#C8FFD8', 'font-size:13px', 'line-height:1.2', 'white-space:nowrap',
+      'cursor:pointer', 'touch-action:manipulation', '-webkit-tap-highlight-color:transparent',
+    ].join(';')
+    let overlayRunning = false
+    const updateChip = () => {
+      try {
+        overlayRunning = typeof bridge.isOverlayRunning === 'function' ? !!bridge.isOverlayRunning() : false
+      } catch (err) { overlayRunning = false }
+      chip.textContent = overlayRunning ? '关闭悬浮窗' : '悬浮窗模式'
+    }
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+      updateChip()
+      try {
+        if (overlayRunning) bridge.stopOverlay(); else bridge.startOverlay()
+      } catch (err) { /* ignore */ }
+      setTimeout(updateChip, 500)
+    })
+    document.body.appendChild(chip)
+    updateChip()
+    window.setInterval(updateChip, 1500)
+  }
 })()

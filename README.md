@@ -58,8 +58,10 @@
 ## 安卓版（APK）
 
 `android/` 里是用 Android WebView 包的原生外壳，加载同一份 `client.js`，装到手机就能用（不需要 DSH）。
-长按桌宠 = 右键菜单；直播小游戏带屏幕方向键 D-pad；竖屏全屏沉浸式。
-安装包见 Releases 的 `GreenCatPet-android-1.0.0.apk`，详细说明与构建方法见 [`android/README.md`](android/README.md)。
+
+- App 页：竖屏全屏，长按桌宠 = 右键菜单；直播小游戏带屏幕方向键 D-pad；
+- **v1.1.0 起支持悬浮窗模式**：点 App 页左上角「悬浮窗模式」→ 授予「显示在其他应用上层」→ 绿猫真正浮在桌面 / 其它 App 上方（只有绿猫那小块接收触摸，其它照常点下面的 App）；点通知可关闭；
+- 安装包见 Releases 的 `GreenCatPet-android-1.1.0.apk`，详细说明与构建方法见 [`android/README.md`](android/README.md)。
 
 ## 目录结构
 

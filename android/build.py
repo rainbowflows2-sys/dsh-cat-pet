@@ -12,7 +12,7 @@ Usage:  python android/build.py
 Output: android/build/GreenCatPet-android-1.0.0.apk
 """
 
-import os, sys, shutil, subprocess, zipfile, glob
+import os, sys, re, shutil, subprocess, zipfile, glob
 
 sys.stdout.reconfigure(encoding='utf-8')
 ad = os.path.dirname(os.path.abspath(__file__))
@@ -66,7 +66,9 @@ with zipfile.ZipFile(unaligned, 'a', zipfile.ZIP_DEFLATED) as z:
     z.write(dex, 'classes.dex')
 aligned = os.path.join(build, 'aligned.apk')
 run([os.path.join(bt, 'zipalign.exe'), '-f', '-p', '4', unaligned, aligned])
-out = os.path.join(build, 'GreenCatPet-android-1.0.0.apk')
+manifest_text = open(os.path.join(ad, 'app/src/main/AndroidManifest.xml'), encoding='utf-8').read()
+ver = re.search(r'android:versionName="([^"]+)"', manifest_text).group(1)
+out = os.path.join(build, 'GreenCatPet-android-%s.apk' % ver)
 run(['cmd', '/c', os.path.join(bt, 'apksigner.bat'), 'sign', '--ks', os.path.join(ad, 'keystore', 'greencat.keystore'), '--ks-pass', 'pass:greencat', '--key-pass', 'pass:greencat', '--out', out, aligned])
 print('APK:', out, os.path.getsize(out))
 
