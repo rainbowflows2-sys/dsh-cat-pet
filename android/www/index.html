@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B241E">
+  <title>绿猫桌宠</title>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 28%, #155845 0%, #0F3B2E 45%, #081E18 100%);
+      -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+  /* --- phone tweaks: the in-game dialog uses inline desktop styles, these override them --- */
+  @media (max-width: 560px) {
+    dialog.dsh-cat-game { padding: 0 !important; }
+    dialog.dsh-cat-game > div:first-child {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      border-radius: 0 !important;
+      padding: 10px 10px 14px !important;
+    }
+    dialog.dsh-cat-game > div:first-child > div:first-child { flex-wrap: wrap !important; row-gap: 6px !important; }
+    dialog.dsh-cat-game > div:first-child > div:first-child > div:first-child { white-space: nowrap; flex: 0 0 auto !important; }
+    dialog.dsh-cat-game button { white-space: nowrap; }
+    dialog.dsh-cat-game > div:first-child > div:nth-child(3) { flex-wrap: wrap !important; }
+    dialog.dsh-cat-game button[data-tab] { padding: 4px 8px !important; gap: 4px !important; font-size: 12px !important; }
+    dialog.dsh-cat-game button[data-tab] img { height: 28px !important; width: auto !important; }
+    dialog.dsh-cat-game > div:first-child > div:nth-child(4) { padding-bottom: 86px; }
+  }
+  </style>
+</head>
+<body>
+  <script src="shim.js"></script>
+  <script src="pet-client.js"></script>
+  <script src="boot.js"></script>
+  <script src="mobile.js"></script>
+</body>
+</html>

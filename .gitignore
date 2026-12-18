@@ -8,3 +8,7 @@ Thumbs.db
 client.js.bak-*
 standalone/pet-client.js
 standalone/dist/
+
+# android build artifacts / generated assets
+android/build/
+android/app/src/main/assets/www/

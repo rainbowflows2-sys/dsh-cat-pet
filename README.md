@@ -48,12 +48,18 @@
 3. 打开 **设置 → 通用 → 绿猫桌宠** 开关（默认关闭）；
 4. 刷新页面。
 
-> 也可以直接用独立版 `.exe`（不需要 DSH）——见 [`standalone/README.md`](standalone/README.md) 以及仓库的 Releases。
+> 也可以直接用独立版 `.exe` 或安卓版 APK（不需要 DSH）——见 [`standalone/README.md`](standalone/README.md)、[`android/README.md`](android/README.md) 以及仓库的 Releases。
 
 ## 独立版（免 DSH）
 
 `standalone/` 目录里有一套 Electron 外壳：加载同一份 `client.js`，做成透明、无边框、置顶、可点击穿透的桌面窗口，托盘可退出。
 详细说明与构建方法见 [`standalone/README.md`](standalone/README.md)。
+
+## 安卓版（APK）
+
+`android/` 里是用 Android WebView 包的原生外壳，加载同一份 `client.js`，装到手机就能用（不需要 DSH）。
+长按桌宠 = 右键菜单；直播小游戏带屏幕方向键 D-pad；竖屏全屏沉浸式。
+安装包见 Releases 的 `GreenCatPet-android-1.0.0.apk`，详细说明与构建方法见 [`android/README.md`](android/README.md)。
 
 ## 目录结构
 
@@ -70,6 +76,7 @@ dsh-cat-pet/
 ├─ locale/          插件设置文案（zh / en）
 ├─ vendor/          schemastery / cosmokit（DSH 插件 SDK 依赖）
 ├─ standalone/      免 DSH 的 Electron 独立版
+├─ android/         安卓版 APK（WebView 外壳 + 构建脚本）
 ├─ GAME.md          玩法 / 数值 / 素材接入记录
 ├─ STORY.md         台词定稿（剧情、道具台词、契约台词）
 ├─ DESIGN.md        桌宠交互设计
