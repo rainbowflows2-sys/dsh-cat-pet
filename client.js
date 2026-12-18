@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: '@local/dsh-cat-pet',
+  id: '@local/suzume-dsh-cat-pet',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -2940,7 +2940,7 @@ window.__ModuleLoader__.load({
         ctx.effect(() => {
           if (typeof document === 'undefined') return () => {}
           const tag = document.createElement('style')
-          tag.dataset.plugin = '@local/dsh-cat-pet'
+          tag.dataset.plugin = '@local/suzume-dsh-cat-pet'
           tag.textContent = CSS
           document.head.appendChild(tag)
           return () => {

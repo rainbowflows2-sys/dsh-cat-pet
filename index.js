@@ -5,7 +5,7 @@
  * it appears in Settings → General. It starts off: the pet only appears once
  * the switch is turned on.
  *
- * @module @local/dsh-cat-pet
+ * @module @local/suzume-dsh-cat-pet
  */
 
 import Schema from './vendor/schemastery.mjs'

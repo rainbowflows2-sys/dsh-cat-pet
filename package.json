@@ -1,5 +1,5 @@
 {
-  "name": "@local/dsh-cat-pet",
+  "name": "@local/suzume-dsh-cat-pet",
   "version": "1.0.0",
   "private": false,
   "type": "module",
@@ -41,13 +41,13 @@
     }
   },
   "author": "rainbowflows2-sys",
-  "homepage": "https://github.com/rainbowflows2-sys/dsh-cat-pet#readme",
+  "homepage": "https://github.com/rainbowflows2-sys/suzume-dsh-cat-pet#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rainbowflows2-sys/dsh-cat-pet.git"
+    "url": "https://github.com/rainbowflows2-sys/suzume-dsh-cat-pet.git"
   },
   "bugs": {
-    "url": "https://github.com/rainbowflows2-sys/dsh-cat-pet/issues"
+    "url": "https://github.com/rainbowflows2-sys/suzume-dsh-cat-pet/issues"
   },
   "keywords": [
     "deepseek-harness",

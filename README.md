@@ -1,4 +1,4 @@
-# 绿猫桌宠（dsh-cat-pet）
+# 绿猫桌宠（suzume-dsh-cat-pet）
 
 一只住在 DeepSeek Harness 界面底部的绿猫桌宠（同人角色「雀宫スズメ / Suzume」），外加一整套本地小游戏：
 喂食、直播训练、PK 比赛、商店、好感度剧情、契约项圈与「重开」。
@@ -37,13 +37,13 @@
 
 ## 安装（DSH 插件）
 
-1. 把本目录（整个 `dsh-cat-pet/`）放到工作区的 `.plugins/` 下，例如 `<workspace>/.plugins/dsh-cat-pet`；
+1. 把本目录（整个 `suzume-dsh-cat-pet/`）放到工作区的 `.plugins/` 下，例如 `<workspace>/.plugins/suzume-dsh-cat-pet`；
 2. 在 DSH 的插件管理里安装/启用该本地目录；或者在 profile 的 `cordis.patch.yml` 里 `insert`：
 
    ```yaml
    - insert:
        - id: cat-pet
-         name: '@local/dsh-cat-pet'
+         name: '@local/suzume-dsh-cat-pet'
    ```
 3. 打开 **设置 → 通用 → 绿猫桌宠** 开关（默认关闭）；
 4. 刷新页面。

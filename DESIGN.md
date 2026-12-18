@@ -1,7 +1,7 @@
 # 绿猫桌宠 · 设计说明与台词清单
 
-> 记录当前实现（`@local/dsh-cat-pet`）的全部可变参数，供后续配音与调参使用。
-> 代码位置：`.plugins/dsh-cat-pet/client.js`（行为）、`index.js`（开关）。
+> 记录当前实现（`@local/suzume-dsh-cat-pet`）的全部可变参数，供后续配音与调参使用。
+> 代码位置：`.plugins/suzume-dsh-cat-pet/client.js`（行为）、`index.js`（开关）。
 
 ---
 
