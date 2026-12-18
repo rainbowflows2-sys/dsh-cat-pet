@@ -1,0 +1,48 @@
+{
+  "name": "green-cat-pet-standalone",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone Electron build of the green-cat desktop pet (no DeepSeek Harness required).",
+  "main": "main.js",
+  "author": "rainbowflows2-sys",
+  "license": "MIT",
+  "scripts": {
+    "stage": "node build-client.mjs",
+    "start": "npm run stage && electron .",
+    "dist": "npm run stage && electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "^41.10.7",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.rainbowflows2.greencatpet",
+    "productName": "GreenCatPet",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "shim.js",
+      "boot.js",
+      "pet-client.js",
+      "assets/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "GreenCatPet-${version}.exe"
+    }
+  }
+}
