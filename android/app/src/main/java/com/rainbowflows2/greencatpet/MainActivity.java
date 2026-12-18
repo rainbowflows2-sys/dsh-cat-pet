@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
@@ -33,6 +34,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private boolean pendingOverlayStart = false;
     private boolean overlayFlow = false;
+    private boolean gameLandscape = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,6 +90,12 @@ public class MainActivity extends Activity {
                         | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                         | View.SYSTEM_UI_FLAG_FULLSCREEN
                         | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        hideSystemUi();
     }
 
     @Override
@@ -210,6 +218,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isOverlayRunning() {
             return OverlayService.running;
+        }
+
+        /** Train / PK games: rotate the page to landscape full-screen; back to portrait afterwards. */
+        @JavascriptInterface
+        public void setGameScreen(final String value) {
+            final boolean on = "1".equals(value);
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (on == gameLandscape) return;
+                    gameLandscape = on;
+                    try {
+                        setRequestedOrientation(on
+                                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    } catch (Exception e) {
+                        android.util.Log.w("GreenCatPet", "orientation change failed", e);
+                    }
+                    hideSystemUi();
+                }
+            });
         }
     }
 

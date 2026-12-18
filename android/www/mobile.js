@@ -10,6 +10,22 @@
   /** Replaced in overlay mode (section 4): recompute interactive/touch state right away. */
   let reportNow = () => {}
 
+  // ---- 0) Real-touch dragging: the pet must not be treated as a scroll gesture ----
+  const applyTouchAction = () => {
+    const img = document.querySelector('img[alt="绿猫"]')
+    if (!img) return false
+    img.style.touchAction = 'none'
+    const wrap = img.parentElement
+    if (wrap) {
+      wrap.style.touchAction = 'none'
+      for (const c of wrap.children) { if (c.style) c.style.touchAction = 'none' }
+    }
+    return true
+  }
+  if (!applyTouchAction()) {
+    const ta = window.setInterval(() => { if (applyTouchAction()) window.clearInterval(ta) }, 200)
+  }
+
   /** Open the right-click menu at (x, y) — used by long-press and double-tap. */
   const openMenuFromPet = (target, x, y) => {
     const img = findPet(target)
@@ -114,7 +130,15 @@
     const canvas = dlg.querySelector('canvas')
     const visible = !!(dlg.open && canvas && canvas.getBoundingClientRect().width > 0)
     pad.style.display = visible ? 'grid' : 'none'
+    const ab = window.androidBridge
+    if (ab && typeof ab.setGameScreen === 'function') {
+      if (visible !== lastGameScreen) {
+        lastGameScreen = visible
+        try { ab.setGameScreen(visible ? '1' : '0') } catch (err) { /* ignore */ }
+      }
+    }
   }
+  let lastGameScreen = null
   window.setInterval(tick, 300)
   tick()
 

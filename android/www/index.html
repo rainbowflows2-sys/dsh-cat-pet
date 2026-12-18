@@ -32,6 +32,35 @@
     dialog.dsh-cat-game button[data-tab] img { height: 28px !important; width: auto !important; }
     dialog.dsh-cat-game > div:first-child > div:nth-child(4) { padding-bottom: 86px; }
   }
+  /* dragging the pet must not be interpreted as a scroll gesture */
+  img[alt="绿猫"] { touch-action: none !important; }
+  dialog.dsh-cat-game canvas { touch-action: none !important; }
+
+  /* --- landscape (train / PK games): use the whole screen --- */
+  @media (max-height: 500px) {
+    dialog.dsh-cat-game { padding: 0 !important; }
+    dialog.dsh-cat-game > div:first-child {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      border-radius: 0 !important;
+      padding: 6px 12px !important;
+    }
+    dialog.dsh-cat-game > div:first-child > div:first-child { flex-wrap: wrap !important; row-gap: 4px !important; }
+    dialog.dsh-cat-game > div:first-child > div:first-child > div:first-child { white-space: nowrap; flex: 0 0 auto !important; }
+    dialog.dsh-cat-game button { white-space: nowrap; }
+    dialog.dsh-cat-game > div:first-child > div:nth-child(3) { flex-wrap: wrap !important; }
+    dialog.dsh-cat-game button[data-tab] { padding: 3px 8px !important; gap: 4px !important; font-size: 12px !important; }
+    dialog.dsh-cat-game button[data-tab] img { height: 22px !important; width: auto !important; }
+    dialog.dsh-cat-game canvas {
+      width: auto !important;
+      max-width: 100% !important;
+      height: calc(100vh - 128px) !important;
+      max-height: none !important;
+      margin: 0 auto !important;
+    }
+    #gc-dpad { right: 10px !important; bottom: 10px !important; transform: scale(0.78); transform-origin: 100% 100%; }
+  }
   </style>
 </head>
 <body>
