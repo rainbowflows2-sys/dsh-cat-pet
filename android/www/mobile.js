@@ -7,6 +7,21 @@
   let pressX = 0
   let pressY = 0
   const findPet = (t) => (t && t.closest) ? t.closest('img[alt="绿猫"]') : null
+  /** Replaced in overlay mode (section 4): recompute interactive/touch state right away. */
+  let reportNow = () => {}
+
+  /** Open the right-click menu at (x, y) — used by long-press and double-tap. */
+  const openMenuFromPet = (target, x, y) => {
+    const img = findPet(target)
+    if (!img) return
+    const wrap = img.parentElement
+    // a speech bubble would overlap the menu: hide it while the menu is up
+    if (wrap && wrap.children[1]) wrap.children[1].style.display = 'none'
+    img.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y }))
+    try { if (navigator.vibrate) navigator.vibrate(15) } catch (_) { /* ignore */ }
+    window.setTimeout(reportNow, 0)
+    window.setTimeout(reportNow, 120)
+  }
 
   document.addEventListener('pointerdown', (e) => {
     if (!findPet(e.target)) return
@@ -15,16 +30,35 @@
     if (pressTimer) clearTimeout(pressTimer)
     pressTimer = setTimeout(() => {
       pressTimer = null
-      const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: pressX, clientY: pressY })
-      e.target.dispatchEvent(ev)
-      try { if (navigator.vibrate) navigator.vibrate(15) } catch (_) { /* ignore */ }
-    }, 550)
+      openMenuFromPet(e.target, pressX, pressY)
+    }, 450)
   }, true)
   const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null } }
   document.addEventListener('pointerup', cancelPress, true)
   document.addEventListener('pointercancel', cancelPress, true)
   document.addEventListener('pointermove', (e) => {
     if (pressTimer && (Math.abs(e.clientX - pressX) > 12 || Math.abs(e.clientY - pressY) > 12)) cancelPress()
+  }, true)
+
+  // ---- 1b) Double-tap the pet => menu (easier than holding on a phone) ----
+  let lastTapAt = 0
+  let lastTapX = 0
+  let lastTapY = 0
+  document.addEventListener('pointerdown', (e) => {
+    if (!findPet(e.target)) return
+    const now = Date.now()
+    if (now - lastTapAt < 380 && Math.abs(e.clientX - lastTapX) < 36 && Math.abs(e.clientY - lastTapY) < 36) {
+      // second tap of a double-tap: swallow it so the single-tap "poke" doesn't fire again
+      e.stopPropagation()
+      e.preventDefault()
+      cancelPress()
+      lastTapAt = 0
+      openMenuFromPet(e.target, e.clientX, e.clientY)
+      return
+    }
+    lastTapAt = now
+    lastTapX = e.clientX
+    lastTapY = e.clientY
   }, true)
 
   // ---- 2) On-screen D-pad (arrow keys) shown while the mini-game canvas is visible ----
@@ -97,6 +131,18 @@
         .replace('按 空格键 开始', '轻点画面开始')
         .replace('Press SPACE to start', 'Tap to start')
         .replace('スペースキーで開始', 'タップで開始')
+        .replace('↑ 跳跃，跳过滚来的障碍。', '轻点画面跳跃，跳过滚来的障碍。')
+        .replace('↑ 上浮，↓ 下潜，躲开漂浮物。', '点画面上半屏上浮，下半屏下潜，躲开漂浮物。')
+        .replace('↑ 上升，↓ 下降，穿过柱子之间的缝隙。', '点画面上半屏上升，下半屏下降，穿过柱子之间的缝隙。')
+        .replace('← 跳左壁，→ 跳右壁（换壁要一点时间），躲开岩壁上的障碍。', '点画面左半屏跳左壁，右半屏跳右壁（换壁要一点时间），躲开岩壁上的障碍。')
+        .replace('↑ Jump over the rolling obstacles.', 'Tap to jump over the rolling obstacles.')
+        .replace('↑ Up, ↓ Down to dodge the floating obstacles.', 'Tap the upper half to go up, the lower half to go down, to dodge the floating obstacles.')
+        .replace('↑ Up, ↓ Down to slip through the pillar gaps.', 'Tap the upper half to go up, the lower half to go down, to slip through the pillar gaps.')
+        .replace('← Leap to the left wall, → right wall (it takes a moment). Avoid the wall obstacles.', 'Tap the left half to leap to the left wall, the right half for the right wall (it takes a moment). Avoid the wall obstacles.')
+        .replace('↑ ジャンプで転がってくる障害物を越える。', '画面タップでジャンプして転がってくる障害物を越える。')
+        .replace('↑ 浮上 / ↓ 潜行で漂う障害物を避ける。', '画面の上半分タップで浮上、下半分タップで潜行して漂う障害物を避ける。')
+        .replace('↑ 上昇 / ↓ 下降で柱の隙間を通る。', '画面の上半分タップで上昇、下半分タップで下降して柱の隙間を通る。')
+        .replace('← 左の壁へ / → 右の壁へ（移動に少し時間がかかる）。壁の障害物を避ける。', '画面の左半分タップで左の壁へ、右半分タップで右の壁へ（移動に少し時間がかかる）。壁の障害物を避ける。')
     }
     // NOTE: 'use strict' means `arguments` is not aliased to `text`, so pass the replaced text explicitly.
     if (arguments.length >= 4) return origFillText.call(this, text, x, y, maxWidth)
@@ -115,8 +161,12 @@
   }
 
   // Synthetic pointer events coming from the overlay touch-pad window.
+  let padDownAt = 0
+  let padDownX = 0
+  let padDownY = 0
+  let padMoved = false
   window.__androidPointer = function (type, x, y) {
-    const names = { down: 'pointerdown', move: 'pointermove', up: 'pointerup' }
+    const names = { down: 'pointerdown', move: 'pointermove', up: 'pointerup', cancel: 'pointerup' }
     const evName = names[type]
     if (!evName) return
     const el = document.elementFromPoint(x, y) || document.body
@@ -124,8 +174,21 @@
       bubbles: true, cancelable: true,
       clientX: x, clientY: y,
       pointerId: 101, pointerType: 'touch', isPrimary: true,
-      button: 0, buttons: type === 'up' ? 0 : 1,
+      button: 0, buttons: type === 'up' || type === 'cancel' ? 0 : 1,
     }))
+    if (type === 'down') {
+      padDownAt = Date.now(); padDownX = x; padDownY = y; padMoved = false
+    } else if (type === 'move') {
+      if (Math.abs(x - padDownX) + Math.abs(y - padDownY) > 14) padMoved = true
+    } else if (type === 'up') {
+      // The touch-pad only sends pointer events; synthesize the click a real tap would produce.
+      if (!padMoved && Date.now() - padDownAt < 600) {
+        const t = document.elementFromPoint(x, y) || el
+        try {
+          t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }))
+        } catch (err) { /* ignore */ }
+      }
+    }
   }
 
   if (bridge && overlayPage) {
@@ -144,7 +207,7 @@
     }
     let lastFull = null
     let lastRect = ''
-    window.setInterval(() => {
+    reportNow = () => {
       try {
         const full = isFullInteraction()
         if (full !== lastFull && typeof bridge.setInteractive === 'function') {
@@ -161,7 +224,13 @@
           }
         }
       } catch (err) { /* bridge unavailable */ }
-    }, 250)
+    }
+    window.setInterval(reportNow, 250)
+    // fast paths: react right after the events that change state (menu/dialog open or close)
+    document.addEventListener('contextmenu', () => window.setTimeout(reportNow, 0), true)
+    document.addEventListener('click', () => window.setTimeout(reportNow, 40), true)
+    document.addEventListener('pointerup', () => window.setTimeout(reportNow, 40), true)
+    reportNow()
   }
 
   // ---- 5) "悬浮窗模式" chip (in-app page only) ----
@@ -196,4 +265,39 @@
     updateChip()
     window.setInterval(updateChip, 1500)
   }
+
+  // ---- 6) Tap-to-play: tap the game canvas instead of using keyboard arrows ----
+  const CANVAS_SPORTS = ['run', 'swim', 'fly', 'climb']
+  let trainingSport = 'run'
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('button') : null
+    if (!btn) return
+    if ((btn.innerText || '').trim() !== '开始直播') return
+    const all = Array.from(document.querySelectorAll('dialog.dsh-cat-game button')).filter((b) => (b.innerText || '').trim() === '开始直播')
+    const idx = all.indexOf(btn)
+    if (idx >= 0 && idx < CANVAS_SPORTS.length) trainingSport = CANVAS_SPORTS[idx]
+    window.setTimeout(reportNow, 60)
+  }, true)
+
+  let heldArrows = []
+  const releaseArrows = () => {
+    for (const k of heldArrows) sendKey('keyup', k)
+    heldArrows = []
+  }
+  document.addEventListener('pointerdown', (e) => {
+    const c = e.target
+    if (!c || c.tagName !== 'CANVAS' || !c.closest || !c.closest('dialog.dsh-cat-game')) return
+    const r = c.getBoundingClientRect()
+    if (r.width <= 0) return
+    const x = e.clientX - r.left
+    const y = e.clientY - r.top
+    const keys = []
+    if (trainingSport === 'run') keys.push('ArrowUp')
+    else if (trainingSport === 'climb') keys.push(x < r.width / 2 ? 'ArrowLeft' : 'ArrowRight')
+    else keys.push(y < r.height / 2 ? 'ArrowUp' : 'ArrowDown')
+    for (const k of keys) sendKey('keydown', k)
+    heldArrows = keys
+  }, true)
+  document.addEventListener('pointerup', releaseArrows, true)
+  document.addEventListener('pointercancel', releaseArrows, true)
 })()
