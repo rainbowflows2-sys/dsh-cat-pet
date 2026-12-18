@@ -245,14 +245,12 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (webView != null) {
-            webView.evaluateJavascript(
-                    "(function(){var d=document.querySelector('dialog.dsh-cat-game');"
-                            + "if(d&&d.open){window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));"
-                            + "return 'closed';}return 'none';})()",
+            // The page decides: result card -> click 返回 (main interface); otherwise close the dialog.
+            webView.evaluateJavascript("(window.__androidBack&&window.__androidBack())||false",
                     new ValueCallback<String>() {
                         @Override
                         public void onReceiveValue(String value) {
-                            if (value == null || value.contains("none")) {
+                            if (!"true".equals(value)) {
                                 MainActivity.super.onBackPressed();
                             }
                         }

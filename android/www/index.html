@@ -142,8 +142,9 @@
     margin: 0 !important;
     padding: 0 !important;
     min-height: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
+    /* no !important here: the page hides canvasWrap with inline display:none when the game ends */
+    display: flex;
+    flex-direction: column;
   }
   /* hide only the hint line (2nd child) — NOT the result shade (3rd child, with 再来一局 / 返回 buttons) */
   dialog.dsh-cat-game.gc-full > div:first-child > div:last-child > div:nth-child(2) { display: none !important; }

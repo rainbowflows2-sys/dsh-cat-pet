@@ -19,11 +19,26 @@
     s.setProperty('--gc-inset-left', (Number(l) || 0) + 'px')
   }
 
-  // Called by the overlay service when the hardware Back key is pressed or the window loses focus.
+  // Called by the system Back key (app page + overlay service) and by the overlay's Home handler.
   window.__androidBack = function () {
     try {
       const d = document.querySelector('dialog.dsh-cat-game')
       if (d && d.open) {
+        // Game finished? The result card is the 3rd child of canvasWrap (canvas, hint, shade).
+        // Back = the card's "返回" button -> back to the game main interface (tabs).
+        const panel = d.firstElementChild
+        const wrap = panel && panel.lastElementChild
+        if (wrap && wrap.children && wrap.children.length >= 3) {
+          const shade = wrap.lastElementChild
+          const btns = shade ? shade.querySelectorAll('button') : []
+          if (btns.length > 0) {
+            btns[btns.length - 1].click()   // 返回 (the 2nd button of the result card)
+            // drop the fullscreen classes right away so the main interface is visible immediately
+            try { d.classList.remove('gc-full', 'gc-rot') } catch (err) { /* ignore */ }
+            window.setTimeout(reportNow, 40)
+            return true
+          }
+        }
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
         window.setTimeout(reportNow, 40)
         return true
