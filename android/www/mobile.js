@@ -155,6 +155,67 @@
   makeButton('ArrowDown', '▼', 2, 2)
   makeButton('ArrowRight', '▶', 3, 2)
 
+  // ---- 2b) "横屏：开/关" option for the train / PK games (persisted in localStorage) ----
+  const LS_LANDSCAPE = 'dsh-cat-pet:landscape-fullscreen'
+  let landscapeOn = true
+  try { if (localStorage.getItem(LS_LANDSCAPE) === '0') landscapeOn = false } catch (err) { /* ignore */ }
+  const saveLandscape = () => { try { localStorage.setItem(LS_LANDSCAPE, landscapeOn ? '1' : '0') } catch (err) { /* ignore */ } }
+  const LS_FULLSCREEN = 'dsh-cat-pet:game-fullscreen'
+  let fullscreenOn = false
+  try { if (localStorage.getItem(LS_FULLSCREEN) === '1') fullscreenOn = true } catch (err) { /* ignore */ }
+  const saveFullscreen = () => { try { localStorage.setItem(LS_FULLSCREEN, fullscreenOn ? '1' : '0') } catch (err) { /* ignore */ } }
+  function ensureLandscapeToggle(dlg) {
+    if (!dlg || !dlg.open) return
+    let btn = document.getElementById('gc-landscape-toggle')
+    if (btn) {
+      const label = '横屏：' + (landscapeOn ? '开' : '关')
+      if (btn.textContent !== label) btn.textContent = label
+      const fsb = document.getElementById('gc-fullscreen-toggle')
+      if (fsb) {
+        const fl = '全屏：' + (fullscreenOn ? '开' : '关')
+        if (fsb.textContent !== fl) fsb.textContent = fl
+      }
+      return
+    }
+    const panel = dlg.firstElementChild
+    const header = panel && panel.children && panel.children[0]
+    if (!header) return
+    btn = document.createElement('button')
+    btn.id = 'gc-landscape-toggle'
+    btn.type = 'button'
+    btn.textContent = '横屏：' + (landscapeOn ? '开' : '关')
+    btn.style.cssText = 'border:1px solid rgba(200,255,216,.35);background:rgba(255,255,255,.06);color:#C8FFD8;font-size:13px;line-height:18px;padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap'
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+      landscapeOn = !landscapeOn
+      saveLandscape()
+      btn.textContent = '横屏：' + (landscapeOn ? '开' : '关')
+      tick()
+    })
+    const closeBtn = Array.from(header.querySelectorAll('button')).find((b) => (b.innerText || '').trim() === '关闭')
+    if (closeBtn && closeBtn.parentElement === header) header.insertBefore(btn, closeBtn)
+    else header.appendChild(btn)
+
+    const fsb = document.createElement('button')
+    fsb.id = 'gc-fullscreen-toggle'
+    fsb.type = 'button'
+    fsb.textContent = '全屏：' + (fullscreenOn ? '开' : '关')
+    fsb.style.cssText = 'border:1px solid rgba(200,255,216,.35);background:rgba(255,255,255,.06);color:#C8FFD8;font-size:13px;line-height:18px;padding:6px 12px;border-radius:8px;cursor:pointer;white-space:nowrap'
+    fsb.addEventListener('click', (e) => {
+      e.stopPropagation()
+      e.preventDefault()
+      fullscreenOn = !fullscreenOn
+      saveFullscreen()
+      fsb.textContent = '全屏：' + (fullscreenOn ? '开' : '关')
+      tick()
+    })
+    if (closeBtn && closeBtn.parentElement === header) header.insertBefore(fsb, closeBtn)
+    else header.appendChild(fsb)
+  }
+
+  window.__gcEnsureToggle = ensureLandscapeToggle
+
   const tick = () => {
     const dlg = document.querySelector('dialog.dsh-cat-game')
     if (!dlg) { pad.style.display = 'none'; return }
@@ -163,14 +224,21 @@
     const visible = !!(dlg.open && canvas && canvas.getBoundingClientRect().width > 0)
     pad.style.display = visible ? 'grid' : 'none'
     const isOverlayNow = /[?&]overlay=1/.test(location.search || '')
-    dlg.classList.toggle('gc-rot', isOverlayNow && visible)
+    // 全屏 mode: the canvas covers the whole screen (all chrome hidden).
+    // 悬浮窗 mode: in the floating-overlay page the game is a floating window (no rotation).
+    const wantFull = visible && fullscreenOn
+    const wantLandscape = visible && landscapeOn
+    dlg.classList.toggle('gc-full', wantFull)
+    dlg.classList.toggle('gc-win', isOverlayNow && !wantFull)
+    dlg.classList.toggle('gc-rot', isOverlayNow && wantLandscape && wantFull)
     const ab = window.androidBridge
     if (ab && typeof ab.setGameScreen === 'function') {
-      if (visible !== lastGameScreen) {
-        lastGameScreen = visible
-        try { ab.setGameScreen(visible ? '1' : '0') } catch (err) { /* ignore */ }
+      if (wantLandscape !== lastGameScreen) {
+        lastGameScreen = wantLandscape
+        try { ab.setGameScreen(wantLandscape ? '1' : '0') } catch (err) { /* ignore */ }
       }
     }
+    try { ensureLandscapeToggle(dlg) } catch (err) { /* ignore */ }
   }
   let lastGameScreen = null
   window.setInterval(tick, 300)

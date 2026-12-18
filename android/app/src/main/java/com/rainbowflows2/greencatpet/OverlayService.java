@@ -49,6 +49,8 @@ import android.webkit.WebViewClient;
  */
 public class OverlayService extends Service {
     public static volatile boolean running = false;
+    public static OverlayService instance = null;
+    public static OverlayGameActivity currentGameActivity = null;
     public static final String ACTION_STOP = "com.rainbowflows2.greencatpet.STOP_OVERLAY";
 
     private static final String TAG = "GreenCatPet";
@@ -83,6 +85,7 @@ public class OverlayService extends Service {
         main = new Handler(Looper.getMainLooper());
         density = getResources().getDisplayMetrics().density;
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        instance = this;
         running = true;
         startForegroundCompat();
         try {
@@ -106,6 +109,10 @@ public class OverlayService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        if (instance == this) {
+            instance = null;
+        }
+        finishGameActivity();
         detachPad();
         try {
             if (webView != null) {
@@ -233,15 +240,6 @@ public class OverlayService extends Service {
         }
         wm.addView(webView, webLp);
 
-        webView.getViewTreeObserver().addOnWindowFocusChangeListener(new ViewTreeObserver.OnWindowFocusChangeListener() {
-            @Override
-            public void onWindowFocusChanged(boolean hasFocus) {
-                // Pressing Home (or switching to another app) takes focus away: leave the menu / game.
-                if (!hasFocus && interactive) {
-                    handleBackKey();
-                }
-            }
-        });
 
         touchPad = new View(this) {
             @Override
@@ -323,11 +321,54 @@ public class OverlayService extends Service {
         return id > 0 ? getResources().getDimensionPixelSize(id) : 0;
     }
 
-    private void handleBackKey() {
+    public void handleBackKey() {
         if (webView == null) {
             return;
         }
         webView.evaluateJavascript("window.__androidBack&&window.__androidBack()", null);
+    }
+
+    /**
+     * Home key / switching away while a dialog is open: close it, and exit the pet overlay
+     * program altogether (stop the service + remove the floating pet).
+     */
+    public void handleHomeOrLeave() {
+        if (webView == null) {
+            return;
+        }
+        webView.evaluateJavascript("(window.__androidBack&&window.__androidBack())||false", new android.webkit.ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String value) {
+                if ("true".equals(value)) {
+                    stopSelf();
+                }
+            }
+        });
+    }
+
+    /** Foreground (invisible) activity that gives us Back / Home callbacks while a dialog is open. */
+    private void startGameActivity() {
+        if (currentGameActivity != null) {
+            return;
+        }
+        try {
+            Intent i = new Intent(this, OverlayGameActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            startActivity(i);
+        } catch (Exception e) {
+            Log.w(TAG, "cannot start overlay game activity", e);
+        }
+    }
+
+    private void finishGameActivity() {
+        OverlayGameActivity act = currentGameActivity;
+        currentGameActivity = null;
+        if (act != null) {
+            try {
+                act.finish();
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     /** WebView that eats the hardware Back key while the game dialog / menu is up. */
@@ -457,19 +498,20 @@ public class OverlayService extends Service {
         }
         interactive = full;
         if (full) {
-            webLp.flags &= ~(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+            webLp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
             try {
                 wm.updateViewLayout(webView, webLp);
             } catch (Exception ignored) {
             }
-            try { webView.requestFocus(); } catch (Exception ignored) { }
             detachPad();
+            startGameActivity();
         } else {
-            webLp.flags |= (WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+            webLp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
             try {
                 wm.updateViewLayout(webView, webLp);
             } catch (Exception ignored) {
             }
+            finishGameActivity();
             // re-attach the touch pad at the pet's current position
             applyRectToPad();
         }

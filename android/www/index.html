@@ -112,6 +112,54 @@
     margin: 0 auto !important;
   }
   dialog.dsh-cat-game.gc-rot #gc-dpad { right: 8px !important; bottom: 8px !important; transform: scale(0.78); transform-origin: 100% 100%; }
+
+  /* --- overlay mode, default: the game is shown as a floating window (not full screen) --- */
+  dialog.dsh-cat-game.gc-win { background: rgba(4,20,15,.3) !important; }
+  dialog.dsh-cat-game.gc-win > div:first-child {
+    width: min(92vw, 560px) !important;
+    height: min(76vh, 640px) !important;
+    max-height: 76vh !important;
+    border-radius: 16px !important;
+    padding: 10px 12px 12px !important;
+  }
+
+  /* --- 全屏 mode: the game canvas covers the whole screen (all chrome hidden) --- */
+  dialog.dsh-cat-game.gc-full { background: #0C2A22 !important; }
+  dialog.dsh-cat-game.gc-full > div:first-child {
+    width: 100vw !important;
+    height: 100vh !important;
+    max-height: 100vh !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  dialog.dsh-cat-game.gc-full > div:first-child > div:not(:last-child) { display: none !important; }
+  dialog.dsh-cat-game.gc-full > div:first-child > div:last-child {
+    flex: 1 1 auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  dialog.dsh-cat-game.gc-full > div:first-child > div:last-child > div { display: none !important; }
+  dialog.dsh-cat-game.gc-full canvas {
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+  }
+  dialog.dsh-cat-game.gc-full.gc-rot > div:first-child {
+    width: 100vh !important;
+    height: 100vw !important;
+    max-height: 100vw !important;
+  }
   </style>
 </head>
 <body>
