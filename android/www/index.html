@@ -145,7 +145,8 @@
     display: flex !important;
     flex-direction: column !important;
   }
-  dialog.dsh-cat-game.gc-full > div:first-child > div:last-child > div { display: none !important; }
+  /* hide only the hint line (2nd child) — NOT the result shade (3rd child, with 再来一局 / 返回 buttons) */
+  dialog.dsh-cat-game.gc-full > div:first-child > div:last-child > div:nth-child(2) { display: none !important; }
   dialog.dsh-cat-game.gc-full canvas {
     flex: 1 1 auto !important;
     width: 100% !important;

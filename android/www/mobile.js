@@ -203,9 +203,12 @@
     //   开 -> 小游戏界面铺满全屏；直播 / PK 时画布铺满（App 页系统横屏，悬浮窗页 CSS 旋转 90°）
     //   关 -> 悬浮窗页里游戏是居中的悬浮窗；App 页保持普通对话框
     const wantGameScreen = visible && fullscreenOn
+    // gc-rot only makes sense when the window is portrait; if the device/other app already
+    // rotated the screen to landscape, the landscape media rules apply on their own.
+    const portraitViewport = window.innerWidth <= window.innerHeight
     dlg.classList.toggle('gc-full', wantGameScreen)
     dlg.classList.toggle('gc-win', isOverlayNow && !fullscreenOn)
-    dlg.classList.toggle('gc-rot', isOverlayNow && wantGameScreen)
+    dlg.classList.toggle('gc-rot', isOverlayNow && wantGameScreen && portraitViewport)
     const ab = window.androidBridge
     if (ab && typeof ab.setGameScreen === 'function') {
       if (wantGameScreen !== lastGameScreen) {
