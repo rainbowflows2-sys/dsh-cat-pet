@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.PixelFormat;
@@ -104,6 +105,35 @@ public class OverlayService extends Service {
             return START_NOT_STICKY;
         }
         return START_STICKY;
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Another app rotated the screen: resize the overlay window and tell the page again.
+        if (webView == null) {
+            return;
+        }
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                computeScreenSize();
+                if (screenW > 0 && screenH > 0 && webLp != null) {
+                    webLp.width = screenW;
+                    webLp.height = screenH;
+                    try {
+                        wm.updateViewLayout(webView, webLp);
+                    } catch (Exception ignored) {
+                    }
+                }
+                main.postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        sendInsets();
+                    }
+                }, 350);
+            }
+        });
     }
 
     @Override
